@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'assets/dist/css/classroom_css/aulas.css' %}">
+
+<div class="container-fluid mt-4">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert" style="max-width:1200px;margin:0 auto 1rem auto;">
+        {{ message }}
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="titulo-usuarios">
+    <i class="fas fa-chalkboard-teacher"></i> Listado de Aulas
+  </div>
+
+  <div class="search-bar-aula d-flex align-items-center justify-content-between" style="gap: 1rem;">
+    <form method="get" autocomplete="off" class="mb-0 flex-grow-1">
+      <input type="text" name="name" placeholder="Buscar aula..." value="{{ request.GET.name|default:'' }}">
+      <button type="submit"><i class="fas fa-search"></i> Buscar</button>
+      {% if request.GET.name %}
+        <a href="{% url 'classroom' %}" class="volver-btn ml-2">Volver al inicio</a>
+      {% endif %}
+    </form>
+
+    {% if user.is_superuser or user.profile.role == 0 %}
+    <div class="d-flex" style="gap: 0.5rem;">
+        <a href="{% url 'export_classroom_excel' %}" class="btn btn-success shadow-sm" title="Exportar a Excel">
+            <i class="fas fa-file-excel"></i>
+        </a>
+        <button class="btn btn-info shadow-sm text-white" data-toggle="modal" data-target="#importExcelModal" title="Carga Masiva">
+            <i class="fas fa-upload"></i>
+        </button>
+        <button class="btn btn-agregar-usuario ml-auto" data-toggle="modal" data-target="#addAulaModal">
+          <i class="fas fa-plus text-white"></i> Agregar Aula
+        </button>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="table-responsive" style="max-width:1200px;margin:0 auto;">
+    <table class="table table-bordered table-hover table-striped tabla-usuarios">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Capacidad</th>
+          <th>Ubicación</th>
+          <th>Profesor</th>
+          <th>Materia</th>
+          <th>Periodo Académico</th>
+          <th>Horario</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for aula in aulas %}
+        <tr>
+          <td>{{ aula.name }}</td>
+          <td>{{ aula.capacity }}</td>
+          <td>{{ aula.location }}</td>
+          <td>{{ aula.professor.get_full_name|default:"-" }}</td>
+          <td>{{ aula.subject.name|default:"-" }}</td>
+          <td><span class="badge badge-info">{{ aula.academic_period }}</span></td>
+          <td>{{ aula.time_range }}</td>
+          <td>
+            {% if user.is_superuser or user.profile.role == 0 %}
+            <button type="button" class="btn btn-sm btn-warning" data-toggle="modal" data-target="#editAulaModal{{ aula.id }}">
+              <i class="fas fa-edit"></i>
+            </button>
+            <form action="{% url 'delete_classroom' aula.id %}" method="post" style="display:inline;">
+              {% csrf_token %}
+              <button type="button" class="btn btn-sm btn-danger btn-eliminar-aula" title="Eliminar">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </form>
+            {% else %}
+            <span class="text-muted" title="Sin permisos para gestionar">
+              <i class="fas fa-ban fa-lg"></i>
+            </span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if aulas.has_other_pages %}
+    <nav>
+      <ul class="pagination justify-content-center">
+        {% if aulas.has_previous %}
+        <li class="page-item"><a class="page-link" href="?name={{ request.GET.name }}&page={{ aulas.previous_page_number }}">Anterior</a></li>
+        {% endif %}
+        {% for num in aulas.paginator.page_range %}
+          <li class="page-item {% if aulas.number == num %}active{% endif %}">
+            <a class="page-link" href="?name={{ request.GET.name }}&page={{ num }}">{{ num }}</a>
+          </li>
+        {% endfor %}
+        {% if aulas.has_next %}
+        <li class="page-item"><a class="page-link" href="?name={{ request.GET.name }}&page={{ aulas.next_page_number }}">Siguiente</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+
+  {% if user.is_superuser or user.profile.role == 0 %}
+    {% for aula in aulas %}
+    <div class="modal fade" id="editAulaModal{{ aula.id }}" tabindex="-1" role="dialog">
+      <div class="modal-dialog" role="document">
+        <form method="post" autocomplete="off" class="digital-form">
+          {% csrf_token %}
+          <input type="hidden" name="update_aula" value="1">
+          <input type="hidden" name="aula_id" value="{{ aula.id }}">
+          <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+              <h5 class="modal-title"><i class="fas fa-edit"></i> Actualizar Aula</h5>
+              <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body bg-light">
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label>Nombre del Aula</label>
+                  <input type="text" name="name" class="form-control" value="{{ aula.name }}" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label>Capacidad</label>
+                  <input type="number" name="capacity" class="form-control" value="{{ aula.capacity }}" required>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label>Ubicación</label>
+                  <input type="text" name="location" class="form-control" value="{{ aula.location }}" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label>Fecha</label>
+                  <input type="date" name="date" class="form-control" value="{{ aula.date|date:'Y-m-d' }}" required>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label>Horario</label>
+                  <input type="text" name="time_range" class="form-control" value="{{ aula.time_range }}" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label>Materia</label>
+                  <input type="text" name="subject_name" class="form-control" list="list_materias" value="{{ aula.subject.name|default:'' }}" required>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-12">
+                  <label>Profesor</label>
+                  <select name="professor" class="form-control" required>
+                    <option value="">Seleccione un profesor...</option>
+                    {% for prof in profesores %}
+                      <option value="{{ prof.id }}" {% if aula.professor.id == prof.id %}selected{% endif %}>
+                        {{ prof.get_full_name|default:prof.username }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-12">
+                  <label>Periodo Académico</label>
+                  <input type="text" name="academic_period" class="form-control" value="{{ aula.academic_period|default:'2026-I' }}" required>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-info btn-block">Guardar cambios</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+
+    <div class="modal fade" id="addAulaModal" tabindex="-1" role="dialog">
+      <div class="modal-dialog" role="document">
+        <form method="post" autocomplete="off" class="digital-form">
+          {% csrf_token %}
+          <input type="hidden" name="add_aula" value="1">
+          <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+              <h5 class="modal-title"><i class="fas fa-plus-circle"></i> Agregar Aula</h5>
+              <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+            <div class="modal-body bg-light">
+              <div class="form-row">
+                <div class="form-group col-md-6">{{ form.name.label_tag }}{{ form.name }}</div>
+                <div class="form-group col-md-6">{{ form.capacity.label_tag }}{{ form.capacity }}</div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">{{ form.location.label_tag }}{{ form.location }}</div>
+                <div class="form-group col-md-6">{{ form.date.label_tag }}{{ form.date }}</div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">{{ form.time_range.label_tag }}{{ form.time_range }}</div>
+                <div class="form-group col-md-6">
+                    <label>Materia</label>
+                    <input type="text" name="subject_name" class="form-control" list="list_materias" placeholder="Escriba la materia..." required>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-12">
+                    <label>Profesor</label>
+                    <select name="professor" class="form-control" required>
+                        <option value="">Seleccione...</option>
+                        {% for prof in profesores %}
+                            <option value="{{ prof.id }}">{{ prof.get_full_name|default:prof.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-12">
+                    <label>Periodo Académico</label>
+                    <input type="text" name="academic_period" class="form-control" placeholder="Ej: 2026-I" required>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-primary btn-block">Agregar</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<datalist id="list_materias">
+    {% for m in materias %}
+        <option value="{{ m.name }}">
+    {% endfor %}
+</datalist>
+
+{% if user.is_superuser or user.profile.role == 0 %}
+<div class="modal fade" id="importExcelModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <form action="{% url 'import_classroom_excel' %}" method="post" enctype="multipart/form-data" class="digital-form">
+            {% csrf_token %}
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title"><i class="fas fa-file-upload"></i> Carga Masiva</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p>Suba un archivo <strong>.xlsx</strong> con el siguiente orden de columnas:</p>
+                    <small class="text-muted">Nombre | Capacidad | Ubicación | Fecha | Horario | Materia</small>
+                    <div class="mt-3">
+                        <input type="file" name="excel_file" accept=".xlsx" required class="form-control-file">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-info btn-block">Iniciar Importación</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.location.search.indexOf('added=1') !== -1) {
+      Swal.fire({ icon: 'success', title: '¡Aula registrada!', confirmButtonColor: '#007bff' });
+    }
+    if (window.location.search.indexOf('deleted=1') !== -1) {
+      Swal.fire({ icon: 'success', title: '¡Aula eliminada!', confirmButtonColor: '#007bff' });
+    }
+
+    document.querySelectorAll('.btn-eliminar-aula').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const form = btn.closest('form');
+            Swal.fire({
+                title: '¿Estás seguro?',
+                text: "Esta aula se eliminará permanentemente",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        });
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estadísticas :D  | Gestión</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'img/geslab.ico' %}">
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&family=Montserrat:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #4e54c8 0%, #8f94fb 100%);
+            min-height: 100vh;
+            font-family: 'Poppins', sans-serif;
+            padding: 20px 0;
+            overflow-x: hidden;
+        }
+
+        /* Animación de flotación */
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .container-compact { max-width: 900px; margin: 0 auto; }
+
+        .btn-return {
+            background: #ffffff;
+            color: #4e54c8 !important;
+            border-radius: 50px;
+            padding: 8px 20px;
+            font-weight: 700;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            text-decoration: none !important;
+            transition: 0.3s;
+        }
+
+        /* Cartas Estilizadas */
+        .card-sweet {
+            background: white;
+            border-radius: 20px;
+            border: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+            animation: floating 4s ease-in-out infinite; /* EFECTO FLOTANTE */
+            text-align: center;
+        }
+
+        /* Diferentes tiempos de flotación para que no se muevan igual */
+        .delay-1 { animation-delay: 0.5s; }
+        .delay-2 { animation-delay: 1s; }
+
+        .label-mini {
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #a29bfe;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        /* DISEÑO DE LA CARTA DE SOLICITUDES (NUEVO) */
+        .solicitudes-badge {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            color: white;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-size: 2.2rem;
+            font-weight: 800;
+            box-shadow: 0 8px 15px rgba(108, 92, 231, 0.3);
+            border: 4px solid #f1f2f6;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 200px;
+            width: 100%;
+        }
+
+        .titulo-bonito {
+            font-family: 'Poppins', 'Montserrat', 'Roboto Mono', sans-serif;
+            font-size: 2.1rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-shadow: 1px 2px 8px #b3d1ff;
+        }
+
+        .clima-box {
+            background: rgba(255,255,255,0.92);
+            border-radius: 16px;
+            padding: 12px 18px;
+            min-width: 180px;
+            max-width: 220px;
+            font-family: 'Poppins', sans-serif;
+            box-shadow: 0 2px 10px rgba(78,84,200,0.08);
+            margin-right: 10px;
+            margin-bottom: 8px;
+            border: 1px solid #e3e6fc;
+        }
+
+        .clima-box i {
+            min-width: 40px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container container-compact">
+    <div class="d-flex justify-content-between align-items-center mb-4 px-3">
+        <h3 class="text-white font-weight-bold m-0 titulo-bonito">Bienvenido al apartado grafico :D </h3>
+        <a href="/" class="btn-return"><i class="fas fa-undo-alt mr-2"></i> Volver</a>
+    </div>
+
+    <div class="row mb-2">
+        <div class="col-12 d-flex justify-content-end">
+            {% if clima %}
+            <div class="clima-box shadow-sm">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-cloud-sun fa-2x text-info mr-2"></i>
+                    <div>
+                        <div class="font-weight-bold" style="font-size:1.1rem;">Clima actual</div>
+                        <div style="font-size:0.95rem;">
+                            {{ clima.temperature }}°C,
+                        
+                        </div>
+                       
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card-sweet">
+                <span class="label-mini"><i class="fas fa-chart-bar mr-1"></i> Aulas por Edificio</span>
+                <div class="chart-container">
+                    <canvas id="edificioChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card-sweet delay-1">
+                <span class="label-mini">Pendientes</span>
+                <div class="solicitudes-badge">{{ total_solicitudes }}</div>
+                <p class="mb-0 font-weight-bold text-muted">Solicitudes</p>
+                <small class="text-success"><i class="fas fa-check-circle"></i> Sistema Activo</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card-sweet delay-2">
+                <span class="label-mini">Capacidad de Usuarios</span>
+                <div class="chart-container" style="height: 150px;">
+                    <canvas id="usuariosChart"></canvas>
+                </div>
+                <div class="mt-2">
+                    <span class="badge badge-light text-primary font-weight-bold">
+                        {{ total_usuarios }} de {{ max_usuarios }} Cupos ocupados
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ edificio_labels|json_script:"data-edificio-labels" }}
+{{ edificio_counts|json_script:"data-edificio-counts" }}
+{{ porcentaje_usuarios|json_script:"data-porcentaje" }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    window.onload = function() {
+        const labels = JSON.parse(document.getElementById('data-edificio-labels').textContent);
+        const counts = JSON.parse(document.getElementById('data-edificio-counts').textContent);
+        const porcentaje = JSON.parse(document.getElementById('data-porcentaje').textContent);
+
+        // Gráfica Barras
+        new Chart(document.getElementById('edificioChart'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: counts,
+                    backgroundColor: '#6c5ce7',
+                    borderRadius: 10,
+                    barThickness: 20
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { display: false },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // Gráfica Dona
+        new Chart(document.getElementById('usuariosChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Uso', 'Libre'],
+                datasets: [{
+                    data: [porcentaje, 100 - porcentaje],
+                    backgroundColor: ['#00b894', '#dfe6e9'],
+                    borderWidth: 0
+                }]
+            },
+            options: { cutout: '80%', responsive: true, maintainAspectRatio: false }
+        });
+    }
+</script>
+</body>
+</html>

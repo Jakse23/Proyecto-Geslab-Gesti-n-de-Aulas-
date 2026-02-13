@@ -1,0 +1,106 @@
+body {
+    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%) !important;
+    min-height: 100vh;
+    background-attachment: fixed;
+}
+
+/* Navbar */
+.main-header.navbar {
+    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%) !important;
+    border-bottom: 1px solid #6a11cb;
+}
+
+/* Sidebar */
+.main-sidebar {
+    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%) !important;
+}
+
+/* Brand link */
+.brand-link {
+    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%) !important;
+    color: #fff !important;
+    border-bottom: 1px solid #6a11cb;
+}
+.brand-link .brand-text {
+    color: #fff !important;
+}
+
+/* Sidebar links */
+.sidebar a {
+    color: #e3e6ed !important;
+}
+.sidebar .nav-link.active, .sidebar .nav-link:hover {
+    background: rgba(255,255,255,0.10) !important;
+    color: #fff !important;
+}
+
+/* Content wrapper */
+.content-wrapper {
+    background: transparent !important;
+}
+
+/* Footer */
+.main-footer {
+    background: transparent !important;
+    color: #e3e6ed !important;
+    border-top: 1px solid #6a11cb;
+}
+
+/* Small box styles */
+.small-box {
+    border-radius: 0.7rem;
+    box-shadow: 0 2px 8px rgba(30,40,60,0.08);
+    color: #fff !important;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Cartas con colores combinados */
+.small-box.bg-aula {
+    background: linear-gradient(135deg, #5f72bd 0%, #2575fc 100%) !important; /* azul combinando */
+}
+.small-box.bg-solicitud {
+    background: linear-gradient(135deg, #8f5fd7 0%, #6a11cb 100%) !important; /* violeta combinando */
+}
+.small-box.bg-usuario {
+    background: linear-gradient(135deg, #43cea2 0%, #185a9d 100%) !important; /* verde-azul para contraste */
+}
+/* Puedes agregar más variantes si tienes más cartas */
+
+/* Icono de la carta */
+.small-box .icon i {
+    color: #ffffffcc !important;
+    opacity: 0.85;
+    font-size: 3rem;
+}
+
+/* Small box footer */
+.small-box-footer {
+    background: rgba(106,17,203,0.15);
+    color: #e3e6ed !important;
+    border-radius: 0 0 0.7rem 0.7rem;
+    transition: background 0.2s;
+}
+.small-box-footer:hover {
+    background: rgba(37,117,252,0.35);
+    color: #fff !important;
+    text-decoration: none;
+}
+
+/* Breadcrumb */
+.breadcrumb {
+    background: transparent;
+}
+
+/* Notification bell */
+.nav-link .fa-bell {
+    color: #e3e6ed !important;
+}
+.nav-link .fa-bell:hover {
+    color: #fff !important;
+}
+
+/* Hamburger icon */
+.main-header .nav-link .fa-bars {
+    color: #ffffff !important;
+}

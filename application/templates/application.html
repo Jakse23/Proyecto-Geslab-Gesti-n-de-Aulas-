@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+    :root { --primary-blue: #007bff; --dark-navy: #1a2332; --input-bg: #232e47; --border-color: #0056b3; }
+    body { font-family: 'Inter', sans-serif; background-color: #f8f9fa; }
+    .titulo-solicitudes { font-family: 'Roboto Mono', monospace; font-size: 2rem; font-weight: bold; color: var(--primary-blue); text-align: center; background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 800px; margin: 20px auto; }
+    .tabla-solicitudes { width: 100%; max-width: 1200px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.08); background: white; }
+    .tabla-solicitudes thead th { background-color: var(--primary-blue); color: white; padding: 15px; border: none; }
+    .tabla-solicitudes tbody td { vertical-align: middle !important; padding: 15px; border-bottom: 1px solid #eee; }
+    .digital-form .modal-content { background-color: var(--dark-navy) !important; color: #e2e8f0 !important; border: 2px solid var(--border-color); border-radius: 20px; }
+    .digital-form .form-control, .digital-form select { background-color: var(--input-bg) !important; color: #fff !important; border: 1px solid var(--border-color) !important; }
+    .btn-custom { border-radius: 50px; padding: 8px 25px; }
+    .digital-form label { color: #a0aec0; font-weight: 600; margin-bottom: 5px; }
+    .badge-status { min-width: 100px; text-transform: uppercase; letter-spacing: 1px; }
+</style>
+
+<div class="container-fluid">
+    <div class="titulo-solicitudes"><i class="fas fa-tasks mr-2"></i> Gestión de Solicitudes</div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4" style="max-width: 1200px; margin: 0 auto;">
+        <form method="get" class="d-flex">
+            <input type="text" name="name" class="form-control" placeholder="Buscar por solicitante..." value="{{ request.GET.name|default:'' }}" style="border-radius: 25px 0 0 25px; width: 250px;">
+            <button type="submit" class="btn btn-primary" style="border-radius: 0 25px 25px 0;"><i class="fas fa-search"></i></button>
+        </form>
+        
+        {# SOLO ESTUDIANTES O PROFESORES PUEDEN CREAR #}
+        {% if not user.is_superuser and user_role != 0 %}
+        <button class="btn btn-primary btn-custom shadow" data-toggle="modal" data-target="#addSolicitudModal">
+            <i class="fas fa-plus mr-1"></i> Crear Nueva Solicitud
+        </button>
+        {% endif %}
+    </div>
+
+    <div class="table-responsive">
+        <table class="table tabla-solicitudes text-center">
+            <thead>
+                <tr>
+                    <th>Solicitante / Responsable</th>
+                    <th>Aula</th>
+                    <th>Materia</th>
+                    <th>Fecha</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for solicitud in application %}
+                <tr>
+                    <td class="text-left pl-4">
+                        <div class="font-weight-bold" style="color: #2d3748;">
+                            <i class="fas fa-user-graduate mr-1 text-muted"></i> {{ solicitud.first_name }} {{ solicitud.last_name }}
+                        </div>
+                        <div class="small text-primary">
+                            <i class="fas fa-chalkboard-teacher mr-1"></i> Prof. {{ solicitud.user.get_full_name|default:solicitud.user.last_name }}
+                        </div>
+                    </td>
+                    <td><span class="badge badge-light p-2 border">{{ solicitud.classroom.name }}</span></td>
+                    <td>{{ solicitud.subject.name }}</td>
+                    <td><i class="far fa-calendar-alt mr-1"></i> {{ solicitud.date|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        <span class="badge badge-pill badge-status {% if solicitud.status == 'Pendiente' %}badge-warning{% elif solicitud.status == 'Aceptada' %}badge-success{% else %}badge-danger{% endif %} px-3 py-2 shadow-sm">
+                            {{ solicitud.status }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="btn-group">
+                            {# ACCIONES EXCLUSIVAS PARA COORDINADOR #}
+                            {% if user.is_superuser or user_role == 0 %}
+                                {% if solicitud.status == "Pendiente" %}
+                                <form method="post" class="d-inline mr-1">{% csrf_token %}
+                                    <input type="hidden" name="action" value="accept">
+                                    <input type="hidden" name="solicitud_id" value="{{ solicitud.id }}">
+                                    <button type="submit" class="btn btn-sm btn-success" title="Aceptar"><i class="fas fa-check"></i></button>
+                                </form>
+                                <form method="post" class="d-inline mr-1">{% csrf_token %}
+                                    <input type="hidden" name="action" value="reject">
+                                    <input type="hidden" name="solicitud_id" value="{{ solicitud.id }}">
+                                    <button type="submit" class="btn btn-sm btn-warning" title="Rechazar"><i class="fas fa-times"></i></button>
+                                </form>
+                                {% endif %}
+                                <form method="post" class="d-inline">{% csrf_token %}
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="solicitud_id" value="{{ solicitud.id }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="fas fa-trash"></i></button>
+                                </form>
+                            {% else %}
+                                {# VISTA PARA ESTUDIANTES (SIN ACCIONES) #}
+                                <span class="text-muted small">
+                                    {% if solicitud.status == "Pendiente" %}
+                                        <i class="fas fa-clock"></i> En revisión
+                                    {% else %}
+                                        <i class="fas fa-lock"></i> Finalizado
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="py-5 text-muted">
+                        <i class="fas fa-inbox fa-3x mb-3"></i><br>
+                        No hay solicitudes registradas bajo estos criterios.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{# EL RESTO DEL MODAL Y SCRIPTS SE MANTIENEN IGUAL... #}
+<div class="modal fade" id="addSolicitudModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+        <div class="modal-content digital-form">
+            <form method="post" id="addSolicitudForm">{% csrf_token %}
+                <input type="hidden" name="action" value="create">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nueva Solicitud de Espacio</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body p-4 text-left">
+                    <div class="alert alert-info" style="background: rgba(0,123,255,0.1); border: 1px solid var(--primary-blue); color: #fff;">
+                        <i class="fas fa-user-circle mr-2"></i> Solicitante: <strong>{{ user.get_full_name|default:user.username }}</strong>
+                    </div>
+                    
+                    {% if user.profile.role == 1 %}
+                        {{ form.professor }} 
+                    {% else %}
+                        <div class="mb-3">
+                            <label>Seleccionar Profesor Responsable</label>
+                            {{ form.professor }}
+                        </div>
+                        <div class="mb-3">
+                            <label>Email del profesor</label>
+                            <input type="text" id="professor_email" class="form-control" readonly style="background-color: #1a2332 !important; border-color: #334155 !important;">
+                        </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label>Aula</label>
+                        {{ form.classroom }}
+                    </div>
+                    <div class="mb-3">
+                        <label>Materia</label>
+                        {{ form.subject }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label>Fecha y Hora Planificada</label>
+                        {{ form.date }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label>Motivo del Uso</label>
+                        {{ form.motive }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary btn-custom shadow w-100">Enviar a Coordinación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{% static 'assets/dist/js/application_js/alerta_añadir.js' %}"></script>
+<script src="{% static 'assets/dist/js/application_js/alerta_eliminar.js' %}"></script>
+
+<script>
+$(document).ready(function() {
+    if ($('#id_professor').is('select')) {
+        $('#id_professor').change(function() {
+            var professorId = $(this).val();
+            if (professorId) {
+                $.ajax({
+                    url: "{% url 'get_professor_data' %}",
+                    data: { 'professor_id': professorId },
+                    dataType: 'json',
+                    success: function(data) {
+                        var classroomSelect = $('#id_classroom');
+                        classroomSelect.empty();
+                        $.each(data.classrooms, function(i, item) {
+                            classroomSelect.append($('<option>', { value: item.id, text: item.name }));
+                        });
+                        
+                        var subjectSelect = $('#id_subject');
+                        subjectSelect.empty();
+                        $.each(data.subjects, function(i, item) {
+                            subjectSelect.append($('<option>', { value: item.id, text: item.name }));
+                        });
+                        
+                        $('#professor_email').val(data.email);
+                    }
+                });
+            }
+        });
+    }
+});
+</script>
+
+{% if messages %}
+  {% for message in messages %}
+    <script>
+      Swal.fire({
+        icon: '{% if message.tags == "success" %}success{% elif message.tags == "warning" %}warning{% else %}info{% endif %}',
+        title: 'GesLab Notificaciones',
+        text: '{{ message }}',
+        confirmButtonColor: '#007bff'
+      });
+    </script>
+  {% endfor %}
+{% endif %}
+
+{% endblock %}

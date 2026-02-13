@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+{% load static %}
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>GesLab | Dashboard</title>
+  <link rel="icon" type="image/x-icon" href="{% static 'img/geslab.ico' %}">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  <link rel="stylesheet" href="{% static 'assets/plugins/fontawesome-free/css/all.min.css' %}">
+  <link rel="stylesheet" href="{% static 'assets/dist/css/base_css/backgorund2.css' %}">
+  <link rel="stylesheet" href="{% static 'assets/dist/css/adminlte.min.css' %}">
+  <link rel="stylesheet" href="{% static 'assets/plugins/overlayScrollbars/css/OverlayScrollbars.min.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'assets/dist/css/user_css/usuarios.css' %}">
+  <link rel="stylesheet" href="{% static 'assets/dist/css/classroom_css/aulas.css' %}">
+  
+  <style>
+    .role-badge-admin { background: linear-gradient(45deg, #ff416c, #ff4b2b); color: white !important; padding: 2px 12px; border-radius: 50px; font-weight: bold; font-size: 0.75rem; text-transform: uppercase; box-shadow: 0 2px 5px rgba(0,0,0,0.2); margin-left: 8px; }
+    .role-badge-student { background: linear-gradient(45deg, #11998e, #38ef7d); color: white !important; padding: 2px 12px; border-radius: 50px; font-weight: bold; font-size: 0.75rem; text-transform: uppercase; box-shadow: 0 2px 5px rgba(0,0,0,0.15); margin-left: 8px; }
+    .role-badge-teacher { background: linear-gradient(45deg, #4facfe, #00f2fe); color: white !important; padding: 2px 12px; border-radius: 50px; font-weight: bold; font-size: 0.75rem; text-transform: uppercase; margin-left: 8px; }
+  </style>
+
+  {% block extra_css %}{% endblock %}
+</head>
+
+<body class="hold-transition sidebar-mini layout-fixed">
+  <div class="wrapper">
+
+    <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+      <ul class="navbar-nav">
+        <li class="nav-item">
+          <a class="nav-link" data-widget="pushmenu" href="#"><i class="fas fa-bars"></i></a>
+        </li>
+      </ul>
+
+      <ul class="navbar-nav ml-auto">
+        <li class="nav-item d-flex align-items-center">
+          <span class="nav-link text-dark font-weight-bold d-flex align-items-center">
+            <i class="fas fa-user-circle mr-2" style="font-size: 1.2rem; color: #1a0c56;"></i> 
+            {% if user.first_name %}{{ user.first_name }} {{ user.last_name }}{% else %}{{ user.username }}{% endif %}
+
+            {% if user.is_superuser or user.profile.role == 0 %}
+              <span class="role-badge-admin"><i class="fas fa-shield-alt mr-1"></i> Coordinador</span>
+            {% elif user.profile.role == 1 %}
+              <span class="role-badge-teacher"><i class="fas fa-chalkboard-teacher mr-1"></i> Profesor</span>
+            {% else %}
+              <span class="role-badge-student"><i class="fas fa-user-graduate mr-1"></i> Estudiante</span>
+            {% endif %}
+          </span>
+        </li>
+        {% block navbar_right %}
+        {% endblock %}
+      </ul>
+    </nav>
+
+    <aside class="main-sidebar sidebar-dark-primary elevation-4 d-flex flex-column h-100">
+      <a href="/" class="brand-link">
+        <img src="{% static 'assets/dist/img/Aulalogo.png' %}" alt="Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
+        <span class="brand-text font-weight-light">Gestión de Aulas</span>
+      </a>
+
+      <div class="sidebar d-flex flex-column h-100">
+        <nav class="mt-2 flex-grow-1">
+          <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
+            <li class="nav-item">
+              <a href="{% url 'classroom' %}" class="nav-link {% if 'classroom' in request.path %}active{% endif %}">
+                <i class="nav-icon fas fa-door-open"></i>
+                <p>Aulas Disponibles</p>
+              </a>
+            </li>
+
+            <li class="nav-item">
+              <a href="{% url 'application' %}" class="nav-link {% if 'application' in request.path %}active{% endif %}">
+                <i class="nav-icon fas fa-clipboard-list"></i>
+                <p>Solicitudes</p>
+              </a>
+            </li>
+
+            {% if user.is_superuser or user.profile.role == 0 %}
+            <li class="nav-header">ADMINISTRACIÓN</li>
+            <li class="nav-item"><a href="{% url 'user_list' %}" class="nav-link {% if 'user' in request.path %}active{% endif %}"><i class="nav-icon fas fa-users"></i><p>Usuarios</p></a></li>
+            <li class="nav-item"><a href="{% url 'graph_home' %}" class="nav-link {% if 'graph' in request.path %}active{% endif %}"><i class="nav-icon fas fa-chart-bar"></i><p>Gráficas</p></a></li>
+            {% endif %}
+
+            <li class="nav-item mt-4">
+              <a href="{% url 'logout' %}" class="nav-link bg-danger"><i class="nav-icon fas fa-sign-out-alt"></i><p>Cerrar sesión</p></a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="content-wrapper">
+      <div class="content-header">
+        <div class="container-fluid">
+          <div class="row mb-2">
+            <div class="col-sm-6">
+              <h1 class="m-0 text-dark">{% block title_header %}{% endblock %}</h1>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% block content %}
+      <section class="content">
+        <div class="container-fluid">
+          <div class="row">
+            <div class="col-lg-4 col-12">
+              <div class="small-box bg-info shadow">
+                <div class="inner"><h3>{{ total_aulas|default:"0" }}</h3><p>Aulas Registradas</p></div>
+                <div class="icon"><i class="fas fa-university"></i></div>
+                <a href="{% url 'classroom' %}" class="small-box-footer">Ir a aulas <i class="fas fa-arrow-circle-right"></i></a>
+              </div>
+            </div>
+            
+            <div class="col-lg-4 col-12">
+              <div class="small-box bg-warning shadow">
+                <div class="inner"><h3>{{ total_solicitudes|default:"0" }}</h3><p>Solicitudes</p></div>
+                <div class="icon"><i class="fas fa-envelope"></i></div>
+                <a href="{% url 'application' %}" class="small-box-footer">Ver mi panel <i class="fas fa-arrow-circle-right"></i></a>
+              </div>
+            </div>
+
+            {% if user.is_superuser or user.profile.role == 0 %}
+            <div class="col-lg-4 col-12">
+              <div class="small-box bg-success shadow">
+                <div class="inner"><h3>{{ total_usuarios|default:"0" }}</h3><p>Usuarios del Sistema</p></div>
+                <div class="icon"><i class="fas fa-users-cog"></i></div>
+                <a href="{% url 'user_list' %}" class="small-box-footer">Gestionar <i class="fas fa-arrow-circle-right"></i></a>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+      {% endblock %}
+    </div>
+
+    <footer class="main-footer text-sm">
+      <strong>Copyright &copy; 2026 <a href="#">GesLab - Juan Yciarte</a>.</strong>
+      <div class="float-right d-none d-sm-inline-block"><b>V</b> 1.0</div>
+    </footer>
+  </div>
+  <script src="{% static 'assets/plugins/jquery/jquery.min.js' %}"></script>
+  <script src="{% static 'assets/plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'assets/dist/js/adminlte.js' %}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

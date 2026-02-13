@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>GesLab - Acceso Universal</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'img/geslab.ico' %}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .bg-icon {
+            position: absolute;
+            opacity: 0.12;
+            font-size: 8rem;
+            animation: float 6s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .bg-icon1 { top: 10%; left: 5%; animation-delay: 0s;}
+        .bg-icon2 { top: 70%; left: 80%; animation-delay: 2s;}
+        .bg-icon3 { top: 50%; left: 40%; animation-delay: 4s;}
+        .bg-icon4 { top: 80%; left: 10%; animation-delay: 1s;}
+        @keyframes float {
+            0%, 100% { transform: translateY(0);}
+            50% { transform: translateY(-30px);}
+        }
+        .center-container {
+            position: relative;
+            z-index: 2;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-container, .register-container {
+            position: absolute;
+            max-width: 400px;
+            width: 90%;
+            background: rgba(255,255,255,0.15);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            padding: 2.5rem;
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.2);
+            box-sizing: border-box;
+            transition: all 0.5s cubic-bezier(.68,-0.55,.27,1.55);
+        }
+        /* Ajuste de visibilidad inicial */
+        .login-container { left: 50%; transform: translate(-50%, 0) scale(1); opacity: 1; z-index: 3; }
+        .register-container { left: 50%; transform: translate(-50%, -150%) scale(0.8); opacity: 0; z-index: 2; pointer-events: none; }
+        
+        .register-container.active { opacity: 1; transform: translate(-50%, 0) scale(1); z-index: 4; pointer-events: auto; }
+        .login-container.hide { opacity: 0; transform: translate(-50%, 150%) scale(0.8); pointer-events: none; }
+
+        .login-title {
+            text-align: center;
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 0.5rem;
+            letter-spacing: 1px;
+        }
+        .login-subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+        .form-group { position: relative; margin-bottom: 1.2rem; }
+        .form-group input, .form-group select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.8rem 1rem 0.8rem 2.8rem;
+            border-radius: 10px;
+            border: none;
+            background: rgba(255,255,255,0.9);
+            font-size: 1rem;
+            outline: none;
+            color: #333;
+        }
+        .form-group .fa-solid {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6a11cb;
+            font-size: 1.1rem;
+            z-index: 5;
+        }
+        .login-btn {
+            width: 100%;
+            padding: 0.9rem;
+            border-radius: 10px;
+            border: none;
+            background: #fff;
+            color: #6a11cb;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .login-btn:hover { background: #f0f0f0; transform: translateY(-2px); }
+        
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            display: block;
+            margin: 1.5rem auto 0;
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 0.9rem;
+        }
+        /* Estilo mejorado para mensajes */
+        .messages {
+            margin-bottom: 1rem;
+        }
+        .messages .error-msg { 
+            color: #ff4d4d; 
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            font-weight: bold; 
+            text-align: center; 
+        }
+        .messages .success-msg { 
+            color: #28a745; 
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            font-weight: bold; 
+            text-align: center; 
+        }
+    </style>
+</head>
+<body>
+    <i class="fa-solid fa-graduation-cap bg-icon bg-icon1"></i>
+    <i class="fa-solid fa-chalkboard-user bg-icon bg-icon2"></i>
+    <i class="fa-solid fa-microscope bg-icon bg-icon3"></i>
+    <i class="fa-solid fa-user-tie bg-icon bg-icon4"></i>
+
+    <div class="center-container">
+        <div class="login-container" id="loginForm">
+            <div class="login-title">GesLab</div>
+            <div class="login-subtitle">Sistema de Gestión de Aulas</div>
+            
+            <form method="post" action="{% url 'login' %}">
+                {% csrf_token %}
+                <div class="messages">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="{% if message.tags == 'error' %}error-msg{% else %}success-msg{% endif %}">
+                                <i class="fas fa-info-circle"></i> {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <i class="fa-solid fa-id-card"></i>
+                    <input type="text" name="username" placeholder="Nombre de usuario" required>
+                </div>
+                
+                <div class="form-group">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" name="password" placeholder="Contraseña" required>
+                </div>
+                
+                <button type="submit" class="login-btn">Iniciar Sesión</button>
+            </form>
+            
+            <button type="button" class="toggle-btn" onclick="showRegister()">¿No tienes cuenta? Regístrate aquí</button>
+        </div>
+
+        <div class="register-container" id="registerForm">
+            <div class="login-title">Crear Cuenta</div>
+            <div class="login-subtitle">Únete a la comunidad GesLab</div>
+            
+            <form method="post" action="{% url 'register' %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" name="username" placeholder="Nombre de usuario" required>
+                </div>
+                
+                <div class="form-group">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" name="email" placeholder="Correo institucional" required>
+                </div>
+
+                <div class="form-group">
+                    <i class="fa-solid fa-users"></i>
+                    <select name="role" required>
+                        <option value="" disabled selected>Selecciona tu rol</option>
+                        <option value="1">Profesor</option>
+                        <option value="2">Estudiante</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <i class="fa-solid fa-key"></i>
+                    <input type="password" name="password1" placeholder="Contraseña" required>
+                </div>
+                
+                <div class="form-group">
+                    <i class="fa-solid fa-check-double"></i>
+                    <input type="password" name="password2" placeholder="Repetir contraseña" required>
+                </div>
+                
+                <button type="submit" class="login-btn">Registrarme</button>
+            </form>
+            
+            <button type="button" class="toggle-btn" onclick="hideRegister()">Ya tengo cuenta, volver</button>
+        </div>
+    </div>
+
+    <script>
+        function showRegister() {
+            document.getElementById('loginForm').classList.add('hide');
+            document.getElementById('registerForm').classList.add('active');
+        }
+        function hideRegister() {
+            document.getElementById('loginForm').classList.remove('hide');
+            document.getElementById('registerForm').classList.remove('active');
+        }
+    </script>
+</body>
+</html>

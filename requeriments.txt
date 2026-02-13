@@ -1,0 +1,10 @@
+asgiref==3.11.0
+Django==6.0.1
+django-widget-tweaks==1.5.1
+mysqlclient==2.2.7
+sqlparse==0.5.5
+tzdata==2025.3
+
+ojoooo version de djgango inferior para la maria db
+pip uninstall django
+pip install "django<4.3"
